@@ -47,6 +47,12 @@ Bottom level categories:
 - Add opt-in asynchronous pipeline compilation with readiness queries, serial scheduling and optional pipeline failure handling.
 - Forward unrecognized WebGPU errors to the application as internal errors, preserving the browser message when available.
 
+### Bug Fixes
+
+#### Metal
+
+- Fix an abort in `Adapter::request_device` in the iOS simulator. By @atlv24 in [#11209](https://github.com/gfx-rs/wgpu/pull/11209).
+
 ## v31.0.1 (2026-12-04)
 
 ### Bug Fixes
