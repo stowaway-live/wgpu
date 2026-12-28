@@ -86,13 +86,12 @@ fn error_from_js(js_error: js_sys::Object) -> crate::Error {
     } else if js_error.has_type::<webgpu_sys::GpuOutOfMemoryError>() {
         crate::Error::OutOfMemory { source }
     } else {
-        let constructor = js_error
-            .constructor()
-            .name()
-            .as_string()
-            .unwrap_or_default();
-        let value = js_error.to_string().as_string().unwrap_or_default();
-        panic!("Unexpected error: constructor={constructor} value={value}");
+        // A future GPUError subtype must not trap the callback or error scope.
+        let description = js_error
+            .dyn_ref::<webgpu_sys::GpuError>()
+            .map(|error| error.message())
+            .unwrap_or_else(|| String::from("an unrecognised WebGPU error"));
+        crate::Error::Internal { source, description }
     }
 }
 

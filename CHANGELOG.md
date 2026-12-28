@@ -42,6 +42,10 @@ Bottom level categories:
 
 ## Unreleased
 
+### WebGPU
+
+- Forward unrecognized WebGPU errors to the application as internal errors, preserving the browser message when available.
+
 ## v31.0.1 (2026-12-04)
 
 ### Bug Fixes
