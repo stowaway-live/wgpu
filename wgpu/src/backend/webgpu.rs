@@ -2,6 +2,7 @@
 
 mod defined_non_null_js_value;
 mod ext_bindings;
+pub(crate) mod parallel_pipelines;
 #[allow(clippy::allow_attributes)]
 pub(crate) mod webgpu_sys;
 
@@ -91,7 +92,10 @@ fn error_from_js(js_error: js_sys::Object) -> crate::Error {
             .dyn_ref::<webgpu_sys::GpuError>()
             .map(|error| error.message())
             .unwrap_or_else(|| String::from("an unrecognised WebGPU error"));
-        crate::Error::Internal { source, description }
+        crate::Error::Internal {
+            source,
+            description,
+        }
     }
 }
 
@@ -1426,14 +1430,14 @@ pub struct WebPipelineLayout {
 
 #[derive(Debug, Clone)]
 pub struct WebRenderPipeline {
-    pub(crate) inner: webgpu_sys::GpuRenderPipeline,
+    pub(crate) inner: parallel_pipelines::PipelineSlot<webgpu_sys::GpuRenderPipeline>,
     /// Unique identifier for this RenderPipeline.
     ident: crate::cmp::Identifier,
 }
 
 #[derive(Debug, Clone)]
 pub struct WebComputePipeline {
-    pub(crate) inner: webgpu_sys::GpuComputePipeline,
+    pub(crate) inner: parallel_pipelines::PipelineSlot<webgpu_sys::GpuComputePipeline>,
     /// Unique identifier for this ComputePipeline.
     ident: crate::cmp::Identifier,
 }
@@ -2574,7 +2578,7 @@ impl dispatch::DeviceInterface for WebDevice {
         let mapped_primitive = map_primitive_state(&desc.primitive);
         mapped_desc.set_primitive(&mapped_primitive);
 
-        let render_pipeline = self.inner.create_render_pipeline(&mapped_desc).unwrap();
+        let render_pipeline = parallel_pipelines::PipelineSlot::new(&self.inner, mapped_desc);
 
         WebRenderPipeline {
             inner: render_pipeline,
@@ -2615,7 +2619,7 @@ impl dispatch::DeviceInterface for WebDevice {
             mapped_desc.set_label(label);
         }
 
-        let compute_pipeline = self.inner.create_compute_pipeline(&mapped_desc);
+        let compute_pipeline = parallel_pipelines::PipelineSlot::new(&self.inner, mapped_desc);
 
         WebComputePipeline {
             inner: compute_pipeline,
@@ -3357,7 +3361,7 @@ impl Drop for WebPipelineLayout {
 
 impl dispatch::RenderPipelineInterface for WebRenderPipeline {
     fn get_bind_group_layout(&self, index: u32) -> dispatch::DispatchBindGroupLayout {
-        let bind_group_layout = self.inner.get_bind_group_layout(index);
+        let bind_group_layout = self.inner.get().get_bind_group_layout(index);
 
         WebBindGroupLayout {
             inner: bind_group_layout,
@@ -3374,7 +3378,7 @@ impl Drop for WebRenderPipeline {
 
 impl dispatch::ComputePipelineInterface for WebComputePipeline {
     fn get_bind_group_layout(&self, index: u32) -> dispatch::DispatchBindGroupLayout {
-        let bind_group_layout = self.inner.get_bind_group_layout(index);
+        let bind_group_layout = self.inner.get().get_bind_group_layout(index);
 
         WebBindGroupLayout {
             inner: bind_group_layout,
@@ -3770,7 +3774,7 @@ impl Drop for WebPipelineCache {
 
 impl dispatch::ComputePassInterface for WebComputePassEncoder {
     fn set_pipeline(&mut self, pipeline: &dispatch::DispatchComputePipeline) {
-        let pipeline = &pipeline.as_webgpu().inner;
+        let pipeline = &pipeline.as_webgpu().inner.get();
         self.inner.set_pipeline(pipeline);
     }
 
@@ -3865,7 +3869,7 @@ impl Drop for WebComputePassEncoder {
 
 impl dispatch::RenderPassInterface for WebRenderPassEncoder {
     fn set_pipeline(&mut self, pipeline: &dispatch::DispatchRenderPipeline) {
-        let pipeline = &pipeline.as_webgpu().inner;
+        let pipeline = &pipeline.as_webgpu().inner.get();
 
         self.inner.set_pipeline(pipeline);
     }
@@ -4198,7 +4202,7 @@ impl Drop for WebCommandBuffer {
 
 impl dispatch::RenderBundleEncoderInterface for WebRenderBundleEncoder {
     fn set_pipeline(&mut self, pipeline: &dispatch::DispatchRenderPipeline) {
-        let pipeline = &pipeline.as_webgpu().inner;
+        let pipeline = &pipeline.as_webgpu().inner.get();
         self.inner.set_pipeline(pipeline);
     }
 

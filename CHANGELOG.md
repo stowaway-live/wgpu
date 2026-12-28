@@ -44,6 +44,7 @@ Bottom level categories:
 
 ### WebGPU
 
+- Add opt-in asynchronous pipeline compilation with readiness queries, serial scheduling and optional pipeline failure handling.
 - Forward unrecognized WebGPU errors to the application as internal errors, preserving the browser message when available.
 
 ## v31.0.1 (2026-12-04)

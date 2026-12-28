@@ -169,10 +169,48 @@ pub use web_sys;
 /// with [`wasm_bindgen::JsCast::unchecked_into`].
 #[cfg(webgpu)]
 pub mod webgpu {
+    pub use crate::backend::webgpu::parallel_pipelines::{
+        enabled as parallel_pipelines_enabled, pending as pending_pipelines,
+        serial as serial_pipelines, set_enabled as set_parallel_pipelines,
+        set_quiet_refusals as set_quiet_pipeline_refusals, set_serial as set_serial_pipelines,
+        settled as parallel_pipelines_settled,
+    };
     pub use crate::backend::webgpu::webgpu_sys::{
         GpuBuffer, GpuDevice, GpuExternalTexture, GpuQueue, GpuTexture, GpuTextureView,
     };
     pub use crate::backend::webgpu::{DropCallback, ExternalTextureSource};
+
+    /// Returns whether the render pipeline is ready for use without a synchronous compile.
+    pub fn render_pipeline_ready(pipeline: &crate::RenderPipeline) -> bool {
+        pipeline
+            .inner
+            .as_webgpu_opt()
+            .is_none_or(|web| web.inner.is_made())
+    }
+
+    /// Like [`render_pipeline_ready`], for a compute pipeline.
+    pub fn compute_pipeline_ready(pipeline: &crate::ComputePipeline) -> bool {
+        pipeline
+            .inner
+            .as_webgpu_opt()
+            .is_none_or(|web| web.inner.is_made())
+    }
+
+    /// Resolves on async compilation success or failure. Returns None for synchronous pipelines.
+    pub fn render_pipeline_settled(pipeline: &crate::RenderPipeline) -> Option<js_sys::Promise> {
+        pipeline
+            .inner
+            .as_webgpu_opt()
+            .and_then(|web| web.inner.settled())
+    }
+
+    /// Like [`render_pipeline_settled`], for a compute pipeline.
+    pub fn compute_pipeline_settled(pipeline: &crate::ComputePipeline) -> Option<js_sys::Promise> {
+        pipeline
+            .inner
+            .as_webgpu_opt()
+            .and_then(|web| web.inner.settled())
+    }
 }
 
 #[doc(hidden)]
